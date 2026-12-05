@@ -1,54 +1,54 @@
 <!DOCTYPE html><html lang="zh-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>台股即時監控</title><style>
-*{box-sizing:border-box}body{font-family:'Microsoft JhengHei',sans-serif;background:#141820;color:#e2e8f0;margin:0;padding:8px}
+*{box-sizing:border-box}body{font-family:'Microsoft JhengHei',sans-serif;background:#141820;color:#e2e8f0;margin:0;padding:4px;zoom:1.25}
 .box{width:100%;margin:auto;background:#1e2430;padding:12px 14px;border:1px solid #2d3748;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.25)}
 .header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;margin-bottom:10px;gap:8px}
-.title-main{font-size:24px;font-weight:bold;color:#f8fafc;letter-spacing:.5px}
-.title-sub{font-size:15px;color:#94a3b8;margin-top:4px}
+.title-main{font-size:18px;font-weight:bold;color:#f8fafc;letter-spacing:.5px}
+.title-sub{font-size:14px;color:#94a3b8;margin-top:4px}
 .controls{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.btn-tool{background:#334155;color:#e2e8f0;border:1px solid #475569;padding:6px 12px;border-radius:5px;cursor:pointer;font-size:15px;font-weight:bold}
+.btn-tool{background:#334155;color:#e2e8f0;border:1px solid #475569;padding:6px 12px;border-radius:5px;cursor:pointer;font-size:14px;font-weight:bold}
 .btn-tool.active{background:#0284c7;border-color:#38bdf8;color:#fff}
 .table-wrap{overflow-x:auto}
 table{width:100%;border-collapse:collapse;text-align:center}
-th{background:#283142;color:#93c5fd;padding:9px 6px;font-size:18px;white-space:nowrap}
-td{padding:6px 6px;border-bottom:1px solid #2d3748;font-size:18px;white-space:nowrap}
-.cat-row td{background:#263244;color:#60a5fa;font-weight:bold;text-align:left;padding:6px 12px;font-size:16px;letter-spacing:1px}
+th{background:#283142;color:#93c5fd;padding:9px 6px;font-size:14px;white-space:nowrap}
+td{padding:3px 5px;border-bottom:1px solid #2d3748;font-size:14px;white-space:nowrap}
+.cat-row td{background:#263244;color:#60a5fa;font-weight:bold;text-align:left;padding:6px 12px;font-size:14px;letter-spacing:1px}
 tr.triggered{background:#4c1d1d!important;color:#fca5a5;font-weight:bold}
 tr.muted{color:#64748b}
 .stock-link{color:inherit;text-decoration:none;border-bottom:1px dashed #64748b;padding-bottom:1px}
 .stock-link:hover{color:#38bdf8;border-bottom-color:#38bdf8}
 .edit-group{display:inline-flex;align-items:center;gap:6px}
-.edit-group input{width:86px;padding:4px 6px;font-size:17px;text-align:center;border:1px solid #475569;background:#0f172a;color:#f8fafc;border-radius:4px}
-.btn-save{padding:4px 10px;font-size:15px;cursor:pointer;background:#007bff;color:#fff;border:none;border-radius:4px}
-.btn-toggle{color:#fff;padding:4px 10px;border-radius:5px;border:none;cursor:pointer;font-size:15px}
-</style></head><body><div class="box"><div class="header"><div><div class="title-main">📈 台股即時監控 (共 22 檔 | 每 5 秒更新)</div><div class="title-sub"><span id="updateTime">最後更新：讀取中...</span> (點擊股票名稱可看 Yahoo 走勢)</div></div><div class="controls"><button id="tabLive" class="btn-tool active" onclick="switchTab('live')">📈 即時監控</button><button id="tabStats" class="btn-tool" onclick="switchTab('stats')">📊 近20日波動統計</button><button id="soundBtn" class="btn-tool" onclick="enableSound()">🔔 啟用警示音</button><button class="btn-tool" onclick="resetDefaults()">↺ 重設</button></div></div><div class="table-wrap"><table><thead id="stockHead"></thead><tbody id="stockBody"></tbody></table></div></div>
+.edit-group input{width:62px;padding:2px 4px;font-size:14px;text-align:center;border:1px solid #475569;background:#0f172a;color:#f8fafc;border-radius:4px}
+.btn-save{padding:4px 10px;font-size:14px;cursor:pointer;background:#007bff;color:#fff;border:none;border-radius:4px}
+.btn-toggle{color:#fff;padding:4px 10px;border-radius:5px;border:none;cursor:pointer;font-size:14px}
+</style></head><body><div class="box"><div class="header"><div><div class="title-main">📈 台股即時監控 (共 22 檔 | 每 5 秒更新)</div><div class="title-sub"><span id="updateTime">最後更新：讀取中...</span> (點擊股票名稱可看 Yahoo 走勢)</div></div><div class="controls"><button id="tabLive" class="btn-tool active" onclick="switchTab('live')">📈 即時監控</button><button id="tabStats" class="btn-tool" onclick="switchTab('stats')">📊 近10日波動統計</button><button id="soundBtn" class="btn-tool" onclick="enableSound()">🔔 啟用警示音</button><button class="btn-tool" onclick="resetDefaults()">↺ 重設</button></div></div><div class="table-wrap"><table><thead id="stockHead"></thead><tbody id="stockBody"></tbody></table></div></div>
 <script>
 const DEFAULT_WATCHLIST=[
-{sid:'3008',name:'大立光',target:4210.0,type:'below',cat:'📷 光學鏡頭',fb:['5.54%','6.94%','-1.23%','⚡ 高波動 (設 4%~6%)',true]},
-{sid:'3406',name:'玉晶光',target:750.0,type:'below',cat:'📷 光學鏡頭',fb:['6.26%','8.49%','-5.58%','⚡ 高波動 (設 4%~6%)',true]},
-{sid:'2330',name:'台積電',target:2200.0,type:'below',cat:'🔬 半導體 / IC',fb:['2.34%','3.04%','+5.85%','🔥 中波動 (設 2.5%~4%)',false]},
-{sid:'2454',name:'聯發科',target:3900.0,type:'above',cat:'🔬 半導體 / IC',fb:['4.84%','6.53%','+13.57%','⚡ 高波動 (設 4%~6%)',true]},
-{sid:'3661',name:'世芯-KY',target:4000.0,type:'below',cat:'🔬 半導體 / IC',fb:['6.08%','6.51%','+49.12%','⚡ 高波動 (設 4%~6%)',true]},
-{sid:'2344',name:'華邦電',target:110.0,type:'below',cat:'🔬 半導體 / IC',fb:['5.54%','7.05%','-2.07%','⚡ 高波動 (設 4%~6%)',true]},
-{sid:'3017',name:'奇鋐',target:2600.0,type:'below',cat:'🖥️ AI 散熱 / PCB',fb:['6.30%','7.09%','+23.59%','⚡ 高波動 (設 4%~6%)',true]},
-{sid:'3653',name:'健策',target:4900.0,type:'below',cat:'🖥️ AI 散熱 / PCB',fb:['5.85%','8.00%','-2.39%','⚡ 高波動 (設 4%~6%)',true]},
-{sid:'3324',name:'雙鴻',target:880.0,type:'below',cat:'🖥️ AI 散熱 / PCB',otc:true,fb:['6.58%','7.36%','-12.80%','⚡ 高波動 (設 4%~6%)',true]},
-{sid:'2383',name:'台光電',target:4300.0,type:'below',cat:'🖥️ AI 散熱 / PCB',fb:['5.78%','7.67%','+17.02%','⚡ 高波動 (設 4%~6%)',true]},
-{sid:'2368',name:'金像電',target:800.0,type:'below',cat:'🖥️ AI 散熱 / PCB',fb:['7.20%','7.80%','+6.77%','⚡ 高波動 (設 4%~6%)',true]},
-{sid:'3037',name:'欣興',target:725.0,type:'below',cat:'🖥️ AI 散熱 / PCB',fb:['6.10%','7.64%','+8.39%','⚡ 高波動 (設 4%~6%)',true]},
-{sid:'2312',name:'金寶',target:27.0,type:'below',cat:'🏭 電子代工 / AI 伺服器',fb:['4.30%','5.34%','+10.04%','⚡ 高波動 (設 4%~6%)',true]},
-{sid:'2483',name:'百容',target:25.5,type:'below',cat:'💡 光電 / 零組件',fb:['4.90%','6.06%','-10.77%','⚡ 高波動 (設 4%~6%)',true]},
-{sid:'2491',name:'吉祥全',target:27.0,type:'below',cat:'💡 光電 / 零組件',fb:['6.23%','8.34%','-19.89%','⚡ 高波動 (設 4%~6%)',true]},
-{sid:'6226',name:'光鼎',target:24.0,type:'below',cat:'💡 光電 / 零組件',fb:['4.87%','6.92%','-16.48%','⚡ 高波動 (設 4%~6%)',true]},
-{sid:'7765',name:'中華資安',target:380.0,type:'below',cat:'🛡️ 資安 / 資訊服務',fb:['4.13%','6.55%','+71.82%','⚡ 高波動 (設 4%~6%)',true]},
-{sid:'6811',name:'宏碁資訊',target:265.0,type:'below',cat:'🛡️ 資安 / 資訊服務',otc:true,fb:['3.74%','5.84%','+25.39%','⚡ 高波動 (設 4%~6%)',true]},
-{sid:'7767',name:'仁大資訊',target:70.0,type:'below',cat:'🛡️ 資安 / 資訊服務',otc:true,fb:['--','--','--','興櫃/新掛牌',false]},
-{sid:'2603',name:'長榮',target:260.0,type:'below',cat:'🚢 航運',fb:['2.11%','3.69%','+8.11%','🔥 中波動 (設 2.5%~4%)',false]},
-{sid:'2890',name:'永豐金',target:38.0,type:'below',cat:'🏦 銀行',fb:['2.49%','4.50%','-4.08%','🔥 中波動 (設 2.5%~4%)',false]},
-{sid:'5876',name:'上海商銀',target:49.0,type:'below',cat:'🏦 銀行',fb:['1.96%','3.67%','+0.78%','🔥 中波動 (設 2.5%~4%)',false]}
+{sid:'3008',name:'大立光',target:4210.0,type:'below',cat:'📷 光學鏡頭',fb:['5.64%','7.11%','+20.57%','⚡ 高波動 (設 4%~6%)',true]},
+{sid:'3406',name:'玉晶光',target:750.0,type:'below',cat:'📷 光學鏡頭',fb:['6.54%','8.94%','+20.22%','⚡ 高波動 (設 4%~6%)',true]},
+{sid:'2330',name:'台積電',target:2200.0,type:'below',cat:'🔬 半導體 / IC',fb:['2.53%','3.08%','+13.00%','🔥 中波動 (設 2.5%~4%)',false]},
+{sid:'2454',name:'聯發科',target:3900.0,type:'above',cat:'🔬 半導體 / IC',fb:['5.60%','6.10%','+14.93%','⚡ 高波動 (設 4%~6%)',true]},
+{sid:'3661',name:'世芯-KY',target:4000.0,type:'below',cat:'🔬 半導體 / IC',fb:['6.65%','7.04%','+30.25%','⚡ 高波動 (設 4%~6%)',true]},
+{sid:'2344',name:'華邦電',target:110.0,type:'below',cat:'🔬 半導體 / IC',fb:['6.71%','7.32%','+32.29%','⚡ 高波動 (設 4%~6%)',true]},
+{sid:'3017',name:'奇鋐',target:2600.0,type:'below',cat:'🖥️ AI 散熱 / PCB',fb:['5.74%','7.82%','+29.48%','⚡ 高波動 (設 4%~6%)',true]},
+{sid:'3653',name:'健策',target:4900.0,type:'below',cat:'🖥️ AI 散熱 / PCB',fb:['6.21%','7.88%','+37.65%','⚡ 高波動 (設 4%~6%)',true]},
+{sid:'3324',name:'雙鴻',target:880.0,type:'below',cat:'🖥️ AI 散熱 / PCB',otc:true,fb:['6.59%','8.05%','+15.87%','⚡ 高波動 (設 4%~6%)',true]},
+{sid:'2383',name:'台光電',target:4300.0,type:'below',cat:'🖥️ AI 散熱 / PCB',fb:['5.96%','8.48%','+59.07%','⚡ 高波動 (設 4%~6%)',true]},
+{sid:'2368',name:'金像電',target:800.0,type:'below',cat:'🖥️ AI 散熱 / PCB',fb:['7.49%','8.13%','+22.08%','⚡ 高波動 (設 4%~6%)',true]},
+{sid:'3037',name:'欣興',target:725.0,type:'below',cat:'🖥️ AI 散熱 / PCB',fb:['6.49%','7.83%','+46.74%','⚡ 高波動 (設 4%~6%)',true]},
+{sid:'2312',name:'金寶',target:27.0,type:'below',cat:'🏭 電子代工 / AI 伺服器',fb:['5.86%','5.33%','+39.02%','⚡ 高波動 (設 4%~6%)',true]},
+{sid:'2483',name:'百容',target:25.5,type:'below',cat:'💡 光電 / 零組件',fb:['5.48%','6.38%','+9.43%','⚡ 高波動 (設 4%~6%)',true]},
+{sid:'2491',name:'吉祥全',target:27.0,type:'below',cat:'💡 光電 / 零組件',fb:['6.50%','8.34%','+18.99%','⚡ 高波動 (設 4%~6%)',true]},
+{sid:'6226',name:'光鼎',target:24.0,type:'below',cat:'💡 光電 / 零組件',fb:['5.46%','6.45%','+9.53%','⚡ 高波動 (設 4%~6%)',true]},
+{sid:'7765',name:'中華資安',target:380.0,type:'below',cat:'🛡️ 資安 / 資訊服務',fb:['6.54%','8.68%','+37.69%','⚡ 高波動 (設 4%~6%)',true]},
+{sid:'6811',name:'宏碁資訊',target:265.0,type:'below',cat:'🛡️ 資安 / 資訊服務',otc:true,fb:['5.08%','5.98%','+41.29%','⚡ 高波動 (設 4%~6%)',true]},
+{sid:'7767',name:'仁大資訊',target:70.0,type:'below',cat:'🛡️ 資安 / 資訊服務',otc:true,fb:['--','--','--','興櫃/無資料',false]},
+{sid:'2603',name:'長榮',target:260.0,type:'below',cat:'🚢 航運',fb:['2.41%','4.15%','+14.38%','🔥 中波動 (設 2.5%~4%)',false]},
+{sid:'2890',name:'永豐金',target:38.0,type:'below',cat:'🏦 銀行',fb:['3.89%','5.77%','+11.11%','⚡ 高波動 (設 4%~6%)',false]},
+{sid:'5876',name:'上海商銀',target:49.0,type:'below',cat:'🏦 銀行',fb:['3.06%','4.52%','+3.63%','⚡ 高波動 (設 4%~6%)',false]}
 ];
 const API_BASE=atob("aHR0cHM6Ly93cy5hcGkuY255ZXMuY29tL3dzL2FwaS92MS9xdW90ZS9xdW90ZXMv");
 const YH_BASE=atob("aHR0cHM6Ly90dy5zdG9jay55YWhvby5jb20vcXVvdGUv");
-const YF_API=atob("aHR0cHM6Ly9xdWVyeTEuZmluYW5jZS55YWhvby5jb20vdjgvZmluYW5jZS9jaGFydC8=");
+const TWSE_BASE=atob("aHR0cHM6Ly93d3cudHdzZS5jb20udHcvZXhjaGFuZ2VSZXBvcnQvU1RPQ0tfREFZ");
 let savedTargets=JSON.parse(localStorage.getItem('tw_stock_targets')||'{}'),mutedStocks=new Set(JSON.parse(localStorage.getItem('tw_stock_muted')||'[]')),audioCtx=null,soundEnabled=false,latestPrices={},statsMap={},curTab='live';
 function switchTab(t){curTab=t;document.getElementById('tabLive').classList.toggle('active',t==='live');document.getElementById('tabStats').classList.toggle('active',t==='stats');renderTable();}
 function enableSound(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();soundEnabled=true;const b=document.getElementById('soundBtn');b.textContent='🔊 警示音已開';b.classList.add('active');playBeep();}
@@ -59,13 +59,13 @@ function resetDefaults(){if(confirm('確定恢復預設值嗎？')){localStorage
 function renderTable(){
 const thead=document.getElementById('stockHead'),tbody=document.getElementById('stockBody');let html='',lastCat='',anyTrig=false;
 if(curTab==='stats'){
-thead.innerHTML='<tr><th>代號</th><th>名稱</th><th>近20日日均漲跌%</th><th>近20日日均振幅%</th><th>近20日累計%</th><th>建議抓價空間</th></tr>';
+thead.innerHTML='<tr style="font-size:18px"><th>代號</th><th>名稱</th><th>平均日波動%</th><th>近10日日均振幅%</th><th>近10日累計%</th><th>建議抓價空間</th></tr>';
 DEFAULT_WATCHLIST.forEach(item=>{
 const s=item.sid,yhUrl=YH_BASE+s+(item.otc?'.TWO':'.TW');
-const st=statsMap[s]||{am:item.fb[0],ar:item.fb[1],r20:item.fb[2],tip:item.fb[3],hi:item.fb[4]};
+const st=statsMap[s]||{am:item.fb[0],ar:item.fb[1],r10:item.fb[2],tip:item.fb[3],hi:item.fb[4]};
 if(item.cat!==lastCat){html+=`<tr class="cat-row"><td colspan="6">${item.cat}</td></tr>`;lastCat=item.cat;}
-const rcol=st.r20.startsWith('+')?'#ff6b6b':(st.r20.startsWith('-')?'#4ade80':'#94a3b8');
-html+=`<tr><td style="color:#fde047;font-weight:bold">${s}</td><td style="font-size:19px;font-weight:bold"><a class="stock-link" href="${yhUrl}" target="_blank">${item.name}</a></td><td style="color:${st.hi?'#fbbf24':'#e2e8f0'};font-weight:bold">${st.am}</td><td>${st.ar}</td><td style="color:${rcol};font-weight:bold">${st.r20}</td><td style="font-size:16px">${st.tip}</td></tr>`;
+const rcol=st.r10.startsWith('+')?'#ff6b6b':(st.r10.startsWith('-')?'#4ade80':'#94a3b8');
+html+=`<tr style="font-size:18px"><td style="color:#fde047;font-weight:bold;padding:8px 6px">${s}</td><td style="font-size:19px;font-weight:bold;padding:8px 6px"><a class="stock-link" href="${yhUrl}" target="_blank">${item.name}</a></td><td style="color:${st.hi?'#fbbf24':'#e2e8f0'};font-weight:bold;padding:8px 6px">${st.am}</td><td style="padding:8px 6px">${st.ar}</td><td style="color:${rcol};font-weight:bold;padding:8px 6px">${st.r10}</td><td style="font-size:17px;padding:8px 6px">${st.tip}</td></tr>`;
 });
 tbody.innerHTML=html;return;
 }
@@ -77,7 +77,7 @@ const trig=q&&((item.type==='below'&&q.price<=t)||(item.type==='above'&&q.price>
 if(item.cat!==lastCat){html+=`<tr class="cat-row"><td colspan="6">${item.cat}</td></tr>`;lastCat=item.cat;}
 const rc=trig?'triggered':(m?'muted':''),st=trig?'🚨 已達標！':(m?'🔕 已關閉':'✅ 監控中'),bt=m?'開啟通知':'關閉通知',bc=m?'#28a745':'#6c757d',ct=item.type==='below'?'跌破 <=':'突破 >=';
 const yhUrl=YH_BASE+s+(item.otc?'.TWO':'.TW');
-html+=`<tr class="${rc}"><td style="color:#fde047;font-weight:bold">${s}</td><td style="font-size:19px;font-weight:bold"><a class="stock-link" href="${yhUrl}" target="_blank">${item.name}</a></td><td style="font-size:20px;font-weight:bold;color:${pc}">${p}</td><td><div class="edit-group"><span>${ct}</span><input type="number" step="any" id="input-${s}" value="${Number(t).toFixed(1)}"><button class="btn-save" onclick="saveTarget('${s}')">改</button></div></td><td>${st}</td><td><button class="btn-toggle" style="background:${bc}" onclick="toggleMute('${s}')">${bt}</button></td></tr>`;
+html+=`<tr class="${rc}"><td style="color:#fde047;font-weight:bold">${s}</td><td style="font-size:15px;font-weight:bold"><a class="stock-link" href="${yhUrl}" target="_blank">${item.name}</a></td><td style="font-size:15px;font-weight:bold;color:${pc}">${p}</td><td><div class="edit-group"><span>${ct}</span><input type="number" step="any" id="input-${s}" value="${Number(t).toFixed(1)}"><button class="btn-save" onclick="saveTarget('${s}')">改</button></div></td><td>${st}</td><td><button class="btn-toggle" style="background:${bc}" onclick="toggleMute('${s}')">${bt}</button></td></tr>`;
 });
 tbody.innerHTML=html;if(anyTrig)playBeep();
 }
@@ -92,19 +92,5 @@ if(j.statusCode===200&&Array.isArray(j.data)){j.data.forEach(d=>{if(d['0']&&d['6
 }
 document.getElementById('updateTime').textContent='最後更新：連線重試中...';
 }
-async function fetchAllStats(){
-for(const item of DEFAULT_WATCHLIST){
-const sym=item.sid+(item.otc?'.TWO':'.TW'),u=YF_API+sym+'?range=2mo&interval=1d';
-const px=atob("aHR0cHM6Ly9hcGkuYWxsb3JpZ2lucy53aW4vcmF3P3VybD0=")+encodeURIComponent(u);
-try{const r=await fetch(px);const j=await r.json();const q=j.chart.result[0].indicators.quote[0];
-const c=q.close.filter(x=>x!=null).slice(-21),h=q.high.filter(x=>x!=null).slice(-21),l=q.low.filter(x=>x!=null).slice(-21),n=Math.min(c.length,h.length,l.length);
-if(n>=2){let sm=0,sr=0;for(let i=1;i<n;i++){sm+=Math.abs(c[i]-c[i-1])/c[i-1]*100;sr+=(h[i]-l[i])/c[i-1]*100;}
-const am=sm/(n-1),ar=sr/(n-1),r20=(c[n-1]-c[0])/c[0]*100;
-const tip=am>=3.0?'⚡ 高波動 (設 4%~6%)':(am>=1.8?'🔥 中波動 (設 2.5%~4%)':'🐢 穩健型 (設 1%~2%)');
-statsMap[item.sid]={am:am.toFixed(2)+'%',ar:ar.toFixed(2)+'%',r20:(r20>=0?'+':'')+r20.toFixed(2)+'%',tip,hi:am>=4.0};}
-}catch(e){}
-if(curTab==='stats')renderTable();
-}
-}
-renderTable();fetchQuotes();fetchAllStats();setInterval(fetchQuotes,5000);
+renderTable();fetchQuotes();setInterval(fetchQuotes,5000);
 </script></body></html>
