@@ -20,12 +20,12 @@ tr.muted{color:#64748b}
 .edit-group input{width:76px;padding:4px 6px;font-size:15px;text-align:center;border:1px solid #475569;background:#0f172a;color:#f8fafc;border-radius:4px}
 .btn-save{padding:4px 10px;font-size:14px;cursor:pointer;background:#007bff;color:#fff;border:none;border-radius:4px}
 .btn-toggle{color:#fff;padding:4px 10px;border-radius:5px;border:none;cursor:pointer;font-size:14px}
-</style></head><body><div class="box"><div class="header"><div><div class="title-main">📈 台股即時監控 (共 17 檔 | 每 5 秒更新)</div><div class="title-sub"><span id="updateTime">最後更新：讀取中...</span> (點擊股票名稱可看 Yahoo 走勢 ｜ 輸入新價格按「改」即刻生效)</div></div><div class="controls"><button id="soundBtn" class="btn-tool" onclick="enableSound()">🔔 啟用警示音</button><button class="btn-tool" onclick="resetDefaults()">↺ 重設預設</button></div></div><div class="table-wrap"><table><thead><tr><th>代號</th><th>名稱</th><th>最新價</th><th>提醒條件 (可直接修改)</th><th>狀態</th><th>單獨控制</th></tr></thead><tbody id="stockBody"></tbody></table></div></div>
+</style></head><body><div class="box"><div class="header"><div><div class="title-main">📈 台股即時監控 (共 22 檔 | 每 5 秒更新)</div><div class="title-sub"><span id="updateTime">最後更新：讀取中...</span> (點擊股票名稱可看 Yahoo 走勢 ｜ 輸入新價格按「改」即刻生效)</div></div><div class="controls"><button id="soundBtn" class="btn-tool" onclick="enableSound()">🔔 啟用警示音</button><button class="btn-tool" onclick="resetDefaults()">↺ 重設預設</button></div></div><div class="table-wrap"><table><thead><tr><th>代號</th><th>名稱</th><th>最新價</th><th>提醒條件 (可直接修改)</th><th>狀態</th><th>單獨控制</th></tr></thead><tbody id="stockBody"></tbody></table></div></div>
 <script>
 const DEFAULT_WATCHLIST=[
 {sid:'3008',name:'大立光',target:4210.0,type:'below',cat:'📷 光學鏡頭'},{sid:'3406',name:'玉晶光',target:750.0,type:'below',cat:'📷 光學鏡頭'},
-{sid:'2330',name:'台積電',target:2200.0,type:'below',cat:'🔬 半導體 / IC'},{sid:'2454',name:'聯發科',target:3900.0,type:'above',cat:'🔬 半導體 / IC'},{sid:'2344',name:'華邦電',target:110.0,type:'below',cat:'🔬 半導體 / IC'},
-{sid:'3017',name:'奇鋐',target:2600.0,type:'below',cat:'🖥️ AI 散熱 / PCB'},{sid:'2368',name:'金像電',target:800.0,type:'below',cat:'🖥️ AI 散熱 / PCB'},{sid:'3037',name:'欣興',target:725.0,type:'below',cat:'🖥️ AI 散熱 / PCB'},
+{sid:'2330',name:'台積電',target:2200.0,type:'below',cat:'🔬 半導體 / IC'},{sid:'2454',name:'聯發科',target:3900.0,type:'above',cat:'🔬 半導體 / IC'},{sid:'3661',name:'世芯-KY',target:4000.0,type:'below',cat:'🔬 半導體 / IC'},{sid:'2344',name:'華邦電',target:110.0,type:'below',cat:'🔬 半導體 / IC'},
+{sid:'3017',name:'奇鋐',target:2600.0,type:'below',cat:'🖥️ AI 散熱 / PCB'},{sid:'3653',name:'健策',target:4900.0,type:'below',cat:'🖥️ AI 散熱 / PCB'},{sid:'2383',name:'台光電',target:4300.0,type:'below',cat:'🖥️ AI 散熱 / PCB'},{sid:'2368',name:'金像電',target:800.0,type:'below',cat:'🖥️ AI 散熱 / PCB'},{sid:'3037',name:'欣興',target:725.0,type:'below',cat:'🖥️ AI 散熱 / PCB'},
 {sid:'2312',name:'金寶',target:27.0,type:'below',cat:'🏭 電子代工 / AI 伺服器'},
 {sid:'2483',name:'百容',target:25.5,type:'below',cat:'💡 光電 / 零組件'},{sid:'2491',name:'吉祥全',target:27.0,type:'below',cat:'💡 光電 / 零組件'},{sid:'6226',name:'光鼎',target:24.0,type:'below',cat:'💡 光電 / 零組件'},
 {sid:'7765',name:'中華資安',target:380.0,type:'below',cat:'🛡️ 資安 / 資訊服務'},{sid:'7767',name:'仁大資訊',target:70.0,type:'below',cat:'🛡️ 資安 / 資訊服務'},
@@ -48,7 +48,7 @@ let pc='#f1f5f9';if(q&&pv){if(q.price>pv)pc='#ff6b6b';else if(q.price<pv)pc='#4a
 const trig=q&&((item.type==='below'&&q.price<=t)||(item.type==='above'&&q.price>=t))&&!m;if(trig)anyTrig=true;
 if(item.cat!==lastCat){html+=`<tr class="cat-row"><td colspan="6">${item.cat}</td></tr>`;lastCat=item.cat;}
 const rc=trig?'triggered':(m?'muted':''),st=trig?'🚨 已達標！':(m?'🔕 已關閉':'✅ 監控中'),bt=m?'開啟通知':'關閉通知',bc=m?'#28a745':'#6c757d',ct=item.type==='below'?'跌破 <=':'突破 >=';
-const yhUrl=YH_BASE+s+'.TW';
+const yhUrl=YH_BASE+s+(item.otc?'.TWO':'.TW');
 html+=`<tr class="${rc}"><td style="color:#fde047;font-weight:bold">${s}</td><td style="font-size:17px;font-weight:bold"><a class="stock-link" href="${yhUrl}" target="_blank" title="開啟 ${item.name} Yahoo 股市走勢">${item.name}</a></td><td style="font-size:18px;font-weight:bold;color:${pc}">${p}</td><td><div class="edit-group"><span>${ct}</span><input type="number" step="any" id="input-${s}" value="${Number(t).toFixed(1)}"><button class="btn-save" onclick="saveTarget('${s}')">改</button></div></td><td>${st}</td><td><button class="btn-toggle" style="background:${bc}" onclick="toggleMute('${s}')">${bt}</button></td></tr>`;
 });
 tbody.innerHTML=html;if(anyTrig)playBeep();
