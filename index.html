@@ -1,0 +1,64 @@
+<!DOCTYPE html><html lang="zh-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>台股即時監控</title><style>
+*{box-sizing:border-box}body{font-family:'Microsoft JhengHei',sans-serif;background:#141820;color:#e2e8f0;margin:0;padding:4px}
+.box{width:100%;margin:auto;background:#1e2430;padding:8px 10px;border:1px solid #2d3748;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;margin-bottom:6px;gap:6px}
+.title-main{font-size:18px;font-weight:bold;color:#f8fafc;letter-spacing:.5px}
+.title-sub{font-size:12px;color:#94a3b8;margin-top:2px}
+.controls{display:flex;align-items:center;gap:6px}
+.btn-tool{background:#334155;color:#e2e8f0;border:1px solid #475569;padding:3px 8px;border-radius:4px;cursor:pointer;font-size:11px}
+.btn-tool.active{background:#0284c7;border-color:#38bdf8;color:#fff}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;text-align:center}
+th{background:#283142;color:#93c5fd;padding:6px 4px;font-size:13px;white-space:nowrap}
+td{padding:3px 4px;border-bottom:1px solid #2d3748;font-size:13px;white-space:nowrap}
+.cat-row td{background:#263244;color:#60a5fa;font-weight:bold;text-align:left;padding:3px 10px;font-size:12px;letter-spacing:1px}
+tr.triggered{background:#4c1d1d!important;color:#fca5a5;font-weight:bold}
+tr.muted{color:#64748b}
+.edit-group{display:inline-flex;align-items:center;gap:4px}
+.edit-group input{width:64px;padding:2px 4px;font-size:12px;text-align:center;border:1px solid #475569;background:#0f172a;color:#f8fafc;border-radius:3px}
+.btn-save{padding:2px 6px;font-size:12px;cursor:pointer;background:#007bff;color:#fff;border:none;border-radius:3px}
+.btn-toggle{color:#fff;padding:2px 8px;border-radius:4px;border:none;cursor:pointer;font-size:12px}
+</style></head><body><div class="box"><div class="header"><div><div class="title-main">📈 台股即時監控 (共 17 檔 | 每 5 秒更新)</div><div class="title-sub"><span id="updateTime">最後更新：讀取中...</span> (同類型分組排列 | 輸入新價格按「改」即刻生效)</div></div><div class="controls"><button id="soundBtn" class="btn-tool" onclick="enableSound()">🔔 啟用警示音</button><button class="btn-tool" onclick="resetDefaults()">↺ 重設預設</button></div></div><div class="table-wrap"><table><thead><tr><th>代號</th><th>名稱</th><th>最新價</th><th>提醒條件 (可直接修改)</th><th>狀態</th><th>單獨控制</th></tr></thead><tbody id="stockBody"></tbody></table></div></div>
+<script>
+const DEFAULT_WATCHLIST=[
+{sid:'3008',name:'大立光',target:4210.0,type:'below',cat:'📷 光學鏡頭'},{sid:'3406',name:'玉晶光',target:750.0,type:'below',cat:'📷 光學鏡頭'},
+{sid:'2330',name:'台積電',target:2200.0,type:'below',cat:'🔬 半導體 / IC'},{sid:'2454',name:'聯發科',target:3900.0,type:'above',cat:'🔬 半導體 / IC'},{sid:'2344',name:'華邦電',target:110.0,type:'below',cat:'🔬 半導體 / IC'},
+{sid:'3017',name:'奇鋐',target:2600.0,type:'below',cat:'🖥️ AI 散熱 / PCB'},{sid:'2368',name:'金像電',target:800.0,type:'below',cat:'🖥️ AI 散熱 / PCB'},{sid:'3037',name:'欣興',target:725.0,type:'below',cat:'🖥️ AI 散熱 / PCB'},
+{sid:'2312',name:'金寶',target:27.0,type:'below',cat:'🏭 電子代工 / AI 伺服器'},
+{sid:'2483',name:'百容',target:25.5,type:'below',cat:'💡 光電 / 零組件'},{sid:'2491',name:'吉祥全',target:27.0,type:'below',cat:'💡 光電 / 零組件'},{sid:'6226',name:'光鼎',target:24.0,type:'below',cat:'💡 光電 / 零組件'},
+{sid:'7765',name:'中華資安',target:380.0,type:'below',cat:'🛡️ 資安 / 資訊服務'},{sid:'7767',name:'仁大資訊',target:70.0,type:'below',cat:'🛡️ 資安 / 資訊服務'},
+{sid:'2603',name:'長榮',target:260.0,type:'below',cat:'🚢 航運'},
+{sid:'2890',name:'永豐金',target:38.0,type:'below',cat:'🏦 銀行'},{sid:'5876',name:'上海商銀',target:49.0,type:'below',cat:'🏦 銀行'}
+];
+const API_BASE=atob("aHR0cHM6Ly93cy5hcGkuY255ZXMuY29tL3dzL2FwaS92MS9xdW90ZS9xdW90ZXMv");
+let savedTargets=JSON.parse(localStorage.getItem('tw_stock_targets')||'{}'),mutedStocks=new Set(JSON.parse(localStorage.getItem('tw_stock_muted')||'[]')),audioCtx=null,soundEnabled=false,latestPrices={};
+function enableSound(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();soundEnabled=true;const b=document.getElementById('soundBtn');b.textContent='🔊 警示音已開';b.classList.add('active');playBeep();}
+function playBeep(){if(!soundEnabled||!audioCtx)return;try{const o=audioCtx.createOscillator();o.frequency.value=880;o.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+0.3);}catch(e){}}
+function saveTarget(s){const v=parseFloat(document.getElementById('input-'+s).value);if(!isNaN(v)){savedTargets[s]=v;localStorage.setItem('tw_stock_targets',JSON.stringify(savedTargets));renderTable();}}
+function toggleMute(s){mutedStocks.has(s)?mutedStocks.delete(s):mutedStocks.add(s);localStorage.setItem('tw_stock_muted',JSON.stringify([...mutedStocks]));renderTable();}
+function resetDefaults(){if(confirm('確定恢復預設值嗎？')){localStorage.removeItem('tw_stock_targets');localStorage.removeItem('tw_stock_muted');savedTargets={};mutedStocks.clear();renderTable();}}
+function renderTable(){
+const tbody=document.getElementById('stockBody');let html='',lastCat='',anyTrig=false;
+DEFAULT_WATCHLIST.forEach(item=>{
+const s=item.sid,t=savedTargets[s]!==undefined?savedTargets[s]:item.target,m=mutedStocks.has(s),q=latestPrices[s],p=q?q.price.toFixed(1):'讀取中',pv=q?q.prev:null;
+let pc='#f1f5f9';if(q&&pv){if(q.price>pv)pc='#ff6b6b';else if(q.price<pv)pc='#4ade80';}
+const trig=q&&((item.type==='below'&&q.price<=t)||(item.type==='above'&&q.price>=t))&&!m;if(trig)anyTrig=true;
+if(item.cat!==lastCat){html+=`<tr class="cat-row"><td colspan="6">${item.cat}</td></tr>`;lastCat=item.cat;}
+const rc=trig?'triggered':(m?'muted':''),st=trig?'🚨 已達標！':(m?'🔕 已關閉':'✅ 監控中'),bt=m?'開啟通知':'關閉通知',bc=m?'#28a745':'#6c757d',ct=item.type==='below'?'跌破 <=':'突破 >=';
+html+=`<tr class="${rc}"><td style="color:#fde047;font-weight:bold">${s}</td><td style="font-size:14px;font-weight:bold">${item.name}</td><td style="font-size:15px;font-weight:bold;color:${pc}">${p}</td><td><div class="edit-group"><span>${ct}</span><input type="number" step="any" id="input-${s}" value="${Number(t).toFixed(1)}"><button class="btn-save" onclick="saveTarget('${s}')">改</button></div></td><td>${st}</td><td><button class="btn-toggle" style="background:${bc}" onclick="toggleMute('${s}')">${bt}</button></td></tr>`;
+});
+tbody.innerHTML=html;if(anyTrig)playBeep();
+}
+async function fetchQuotes(){
+const targetUrl=API_BASE+DEFAULT_WATCHLIST.map(i=>`TWS:${i.sid}:STOCK`).join(',');
+const px1=atob("aHR0cHM6Ly9jb3JzcHJveHkuaW8vPw==")+encodeURIComponent(targetUrl);
+const px2=atob("aHR0cHM6Ly9hcGkuYWxsb3JpZ2lucy53aW4vcmF3P3VybD0=")+encodeURIComponent(targetUrl);
+for(const url of [targetUrl,px1,px2]){
+try{const r=await fetch(url);if(!r.ok)continue;const j=await r.json();
+if(j.statusCode===200&&Array.isArray(j.data)){j.data.forEach(d=>{if(d['0']&&d['6']!=null)latestPrices[d['0'].split(':')[1]]={price:parseFloat(d['6']),prev:parseFloat(d['21']||d['6'])};});document.getElementById('updateTime').textContent='最後更新：'+new Date().toTimeString().split(' ')[0];renderTable();return;}
+}catch(e){}
+}
+document.getElementById('updateTime').textContent='最後更新：連線重試中...';
+}
+renderTable();fetchQuotes();setInterval(fetchQuotes,5000);
+</script></body></html>
