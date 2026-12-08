@@ -310,7 +310,7 @@ class WebHandler(BaseHTTPRequestHandler):
             self.send_response(200); self.send_header('Content-Type', 'text/html; charset=utf-8'); self.end_headers()
             self.wfile.write(p_html.encode('utf-8')); return
         if parsed.path == '/add':
-            sid = qs.get('sid', [''])[0].strip(); name = qs.get('name', [''])[0].strip(); t_s = qs.get('target', ['']).strip()
+            sid = qs.get('sid', [''])[0].strip(); name = qs.get('name', [''])[0].strip(); t_s = qs.get('target', [''])[0].strip()
             tp = qs.get('type', ['above'])[0].strip(); cat = qs.get('cat', ['自選股'])[0].strip() or '自選股'
             if sid and name and t_s:
                 try:
@@ -364,13 +364,13 @@ class WebHandler(BaseHTTPRequestHandler):
             thead = "<th>代號</th><th>名稱</th><th>平均日波動%</th><th>近10日日均振幅%</th><th>近10日累計%</th><th>建議抓價空間</th>"
 
         mode_str = "每 3 秒即時更新"
-        ref = '<script>setInterval(function(){if(!document.activeElement||document.activeElement.tagName!=='INPUT'){location.reload();}},3000);</script>' if tab == "live" else ""
+        ref = '<script>window.lockRef=false;document.addEventListener("focusin",function(e){if(e.target.tagName==="INPUT")window.lockRef=true;});setInterval(function(){if(!window.lockRef)location.reload();},3000);</script>' if tab == "live" else ""
         c1 = "active" if tab == "live" else ""
         c2 = "active" if tab == "stats" else ""
         body_html = "".join([
             "<!DOCTYPE html><html lang='zh-TW'><head><meta charset='utf-8'>", ref,
             "<title>", (f"🔔({trig_cnt}) " if trig_cnt > 0 else ""), "台股即時監控 (共 ", str(len(WATCHLIST)), " 檔)</title><style>",
-            '*{box-sizing:border-box;}body{font-family:"Microsoft JhengHei",sans-serif;background:#181a1f;color:#f8fafc;margin:0;padding:18px;}.box{max-width:1080px;margin:0 auto;overflow-x:auto;}.top{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:14px;background:#22252c;padding:12px 18px;border-radius:10px;border:1px solid #363b47;}.title-area h2{margin:0 0 4px 0;font-size:18px;color:#ffffff;display:flex;align-items:center;gap:8px;}.sub{color:#cbd5e1;font-size:12px;}.tabs{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}.tabs a{padding:7px 14px;border-radius:6px;text-decoration:none;color:#cbd5e1;background:#1e293b;border:1px solid #334155;font-size:13px;font-weight:bold;}.tabs a.active{background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;border-color:#38bdf8;}.beep-btn{background:#1e293b !important;color:#fbbf24 !important;border-color:#f59e0b66 !important;}table{width:100%;border-collapse:separate;border-spacing:0;background:#22252c;border-radius:10px;overflow:hidden;border:1px solid #363b47;}th{background:#2c303a;color:#cbd5e1;font-size:13px;font-weight:bold;padding:11px 12px;text-align:center;border-bottom:1px solid #323744;white-space:nowrap;}td{padding:8px 12px;text-align:center;border-bottom:1px solid #323744;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums;}tbody tr:not(.cat-row):hover{background:#2a2e38;}.cat-row td{background:#2c303a;text-align:left;color:#38bdf8;font-weight:bold;padding:7px 14px;font-size:13px;border-left:4px solid #0284c7;}.stk-link{color:#ffffff;text-decoration:none;font-weight:bold;font-size:15px;}.stk-link:hover{color:#38bdf8;text-decoration:underline;}.cond-form{display:inline-flex;align-items:center;gap:6px;margin:0;}.dir-btn{text-decoration:none;font-weight:bold;padding:4px 9px;background:#181a1f;border:1px solid #334155;border-radius:5px;font-size:12px;}.cond-form input{width:78px;padding:4px 6px;border-radius:5px;border:1px solid #334155;background:#181a1f;color:#ffffff;text-align:center;font-size:13px;font-weight:bold;}.cond-form button{padding:4px 10px;background:#0284c7;color:#fff;border:none;border-radius:5px;cursor:pointer;font-size:12px;font-weight:bold;}.ctrl-btn{display:inline-block;padding:4px 12px;background:#1e293b;color:#e2e8f0;border:1px solid #334155;text-decoration:none;border-radius:5px;font-size:12px;font-weight:bold;}.ctrl-btn:hover{background:#334155;color:#fff;}',
+            '*{box-sizing:border-box;}body{font-family:"Microsoft JhengHei",sans-serif;background:#181a1f;color:#f8fafc;margin:0;padding:18px;zoom:0.54;}.box{max-width:1080px;margin:0 auto;}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;background:#22252c;padding:12px 18px;border-radius:10px;border:1px solid #363b47;}.title-area h2{margin:0 0 4px 0;font-size:18px;color:#ffffff;display:flex;align-items:center;gap:8px;}.sub{color:#cbd5e1;font-size:12px;}.tabs{display:flex;gap:8px;align-items:center;white-space:nowrap;}.tabs a{padding:7px 14px;border-radius:6px;text-decoration:none;color:#cbd5e1;background:#1e293b;border:1px solid #334155;font-size:13px;font-weight:bold;}.tabs a.active{background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;border-color:#38bdf8;}.beep-btn{background:#1e293b !important;color:#fbbf24 !important;border-color:#f59e0b66 !important;}table{width:100%;border-collapse:separate;border-spacing:0;background:#22252c;border-radius:10px;overflow:hidden;border:1px solid #363b47;}th{background:#2c303a;color:#cbd5e1;font-size:13px;font-weight:bold;padding:11px 12px;text-align:center;border-bottom:1px solid #323744;white-space:nowrap;}td{padding:8px 12px;text-align:center;border-bottom:1px solid #323744;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums;}tbody tr:not(.cat-row):hover{background:#2a2e38;}.cat-row td{background:#2c303a;text-align:left;color:#38bdf8;font-weight:bold;padding:7px 14px;font-size:13px;border-left:4px solid #0284c7;}.stk-link{color:#ffffff;text-decoration:none;font-weight:bold;font-size:15px;}.stk-link:hover{color:#38bdf8;text-decoration:underline;}.cond-form{display:inline-flex;align-items:center;gap:6px;margin:0;}.dir-btn{text-decoration:none;font-weight:bold;padding:4px 9px;background:#181a1f;border:1px solid #334155;border-radius:5px;font-size:12px;}.cond-form input{width:78px;padding:4px 6px;border-radius:5px;border:1px solid #334155;background:#181a1f;color:#ffffff;text-align:center;font-size:13px;font-weight:bold;}.cond-form button{padding:4px 10px;background:#0284c7;color:#fff;border:none;border-radius:5px;cursor:pointer;font-size:12px;font-weight:bold;}.ctrl-btn{display:inline-block;padding:4px 12px;background:#1e293b;color:#e2e8f0;border:1px solid #334155;text-decoration:none;border-radius:5px;font-size:12px;font-weight:bold;}.ctrl-btn:hover{background:#334155;color:#fff;}',
             "</style></head><body><div class='box'><div class='top'><div class='title-area'><h2>📊 台股即時監控 (共 ", str(len(WATCHLIST)), " 檔 | ", mode_str, ")</h2><div class='sub'><a href='/?near=", ("0" if only_near else "1"), "' style='background:", ("#d97706" if only_near else "#334155"), ";color:#fff;padding:2px 8px;border-radius:5px;text-decoration:none;font-weight:bold;margin-right:8px;'>", ("📋 顯示全部" if only_near else "🎯 只看快到價"), "</a>加權指數：<b style='color:", idx_col, ";font-size:15px;'>", idx_str, "</b> ｜ 最後更新：", last_update_str, "</div></div>",
             "<div class='tabs'><a href='/?beep=1' class='beep-btn'>🔊 測試音效</a><a href='/?tab=live' class='", c1, "'>☑️ 即時監控</a><a href='/?tab=stats' class='", c2, "'>📊 近10日波動統計</a></div></div>",
             "<table><thead><tr>", thead, "</tr></thead><tbody>", "".join(rows), "</tbody></table><div style='margin-top:18px;padding:14px;background:#1e293b;border-radius:10px;border:1px solid #334155;'><form action='/preview' method='get' style='display:flex;flex-wrap:wrap;gap:10px;align-items:center;'><strong style='color:#38bdf8;'>➕ 新增 / 修改監控股票：</strong><input name='sid' placeholder='輸入任何台股代號 (如 2404)' required style='background:#0f172a;color:#f1f5f9;border:1px solid #475569;padding:7px 12px;border-radius:6px;width:210px;font-size:14px;'><button type='submit' style='background:#0284c7;color:#fff;border:none;padding:7px 16px;border-radius:6px;font-weight:bold;cursor:pointer;font-size:14px;'>🔍 查詢股價與確認</button></form></div></div></body></html>"
@@ -380,6 +380,17 @@ class WebHandler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     threading.Thread(target=fetch_loop, daemon=True).start()
     threading.Thread(target=calc_stats, daemon=True).start()
-    print(f"Server running on port {PORT}...")
+    print(f'Server running on port {PORT}...')
+    if not os.environ.get('RENDER'): threading.Timer(1.0, lambda: webbrowser.open(f'http://127.0.0.1:{PORT}')).start()
     HTTPServer(("0.0.0.0", PORT), WebHandler).serve_forever()
+
+
+
+
+
+
+
+
+
+
 
