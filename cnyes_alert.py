@@ -1,4 +1,4 @@
-import os, json, time, base64, webbrowser, threading, re
+﻿import os, json, time, base64, webbrowser, threading, re
 try:
     import winsound
 except ImportError:
@@ -364,7 +364,7 @@ class WebHandler(BaseHTTPRequestHandler):
             thead = "<th>代號</th><th>名稱</th><th>平均日波動%</th><th>近10日日均振幅%</th><th>近10日累計%</th><th>建議抓價空間</th>"
 
         mode_str = "每 3 秒即時更新"
-        ref = '<meta http-equiv="refresh" content="3">' if tab == "live" else ""
+        ref = '<script>setInterval(function(){if(!document.activeElement||document.activeElement.tagName!=='INPUT'){location.reload();}},3000);</script>' if tab == "live" else ""
         c1 = "active" if tab == "live" else ""
         c2 = "active" if tab == "stats" else ""
         body_html = "".join([
@@ -382,3 +382,4 @@ if __name__ == "__main__":
     threading.Thread(target=calc_stats, daemon=True).start()
     print(f"Server running on port {PORT}...")
     HTTPServer(("0.0.0.0", PORT), WebHandler).serve_forever()
+
