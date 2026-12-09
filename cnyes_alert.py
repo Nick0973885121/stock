@@ -1,4 +1,4 @@
-﻿import os, json, time, base64, webbrowser, threading, re
+import os, json, time, base64, webbrowser, threading, re
 try:
     import winsound
 except ImportError:
@@ -61,7 +61,7 @@ def save_wl():
         pass
 
 load_wl()
-OTC_LIST = {'3324', '5274', '6811', '7767'}
+OTC_LIST = {'3324', '5274', '6811', '7767'} | {k for k, v in WATCHLIST.items() if v.get('otc')}
 
 START_TS = time.time()
 PORT = int(os.environ.get("PORT", 8885))
@@ -136,7 +136,7 @@ def fetch_loop():
     base_url = base64.b64decode("aHR0cHM6Ly93cy5hcGkuY255ZXMuY29tL3dzL2FwaS92MS9xdW90ZS9xdW90ZXMv").decode()
     while True:
         try:
-            symbols = ",".join([f"{'OTC' if s in OTC_LIST else 'TWS'}:{s}:STOCK" for s in WATCHLIST] + ["TWS:TSE01:INDEX"])
+            symbols = ",".join([f"{'OTC' if s in OTC_LIST else 'TWS'}:{s}:STOCK" for s in WATCHLIST] + [])
             resp = requests.get(base_url + symbols, headers={"User-Agent": "Mozilla/5.0"}, timeout=10).json()
             if resp.get("statusCode") == 200:
                 pmap = {}
@@ -159,7 +159,12 @@ def fetch_loop():
                 new_st = {}
                 for sid, info in WATCHLIST.items():
                     p, prev, hi_p, lo_p = pmap.get(sid, (None, None, None, None))
-                    hl_str = f"高 {hi_p:.1f} / 低 {lo_p:.1f}" if (hi_p is not None and lo_p is not None) else ""
+                    if hi_p is not None and lo_p is not None and p is not None:
+                        avg_p = (hi_p + lo_p + p) / 3
+                        st_tag = "<span style='color:#ff6b6b;font-weight:bold;'>站上▲</span>" if p >= avg_p else "<span style='color:#34d399;font-weight:bold;'>跌破▼</span>"
+                        hl_str = f"高 {hi_p:.1f} / 低 {lo_p:.1f} ｜ 均 {avg_p:.1f} ({st_tag})"
+                    else:
+                        hl_str = ""
                     t, name, c, cat = info['target'], info['name'], info['type'], info.get('cat', '其他')
                     if p is not None and prev:
                         chg_pct = (p - prev) / prev * 100
@@ -320,6 +325,19 @@ class WebHandler(BaseHTTPRequestHandler):
                     pass
             self.send_response(302); self.send_header('Location', '/'); self.end_headers(); return
 
+        if parsed.path == '/move':
+            sid = qs.get('sid', [''])[0].strip(); act = qs.get('act', [''])[0].strip(); keys = list(WATCHLIST.keys())
+            if sid in keys:
+                idx = keys.index(sid)
+                if act == 'up' and idx > 0:
+                    keys[idx], keys[idx - 1] = keys[idx - 1], keys[idx]; WATCHLIST[sid]['cat'] = WATCHLIST[keys[idx]]['cat']
+                elif act == 'down' and idx < len(keys) - 1:
+                    keys[idx], keys[idx + 1] = keys[idx + 1], keys[idx]; WATCHLIST[sid]['cat'] = WATCHLIST[keys[idx]]['cat']
+                elif act == 'top' and idx > 0:
+                    keys.insert(0, keys.pop(idx)); WATCHLIST[sid]['cat'] = WATCHLIST[keys[1]]['cat']
+                reordered = {k: WATCHLIST[k] for k in keys}; WATCHLIST.clear(); WATCHLIST.update(reordered); save_wl()
+            self.send_response(302); self.send_header('Location', '/'); self.end_headers(); return
+
         if parsed.path == '/del':
             sid = qs.get('sid', [''])[0].strip()
             if sid in WATCHLIST:
@@ -348,7 +366,7 @@ class WebHandler(BaseHTTPRequestHandler):
                 yh_url = f"{yh_base}{sid}{'.TWO' if sid in OTC_LIST else '.TW'}"
                 dir_col = "#38bdf8" if "突破" in st["cond"] else "#f472b6"
                 dist_col = '#fbbf24' if st.get('near') else '#94a3b8'
-                rows.append(f'<tr style="{bg}"><td style="color:#f59e0b;font-weight:bold;">{sid}</td><td><a href="{yh_url}" target="_blank" class="stk-link">{st["name"]}</a></td><td style="color:{st["pcol"]};font-weight:bold;">{st["price"]}<div style="font-size:11px;color:#94a3b8;font-weight:normal;margin-top:2px;">{st.get("hl","")}</div></td><td style="color:{dist_col};font-weight:bold;">{st.get("dist","--")}</td><td><form action="/update" method="get" class="cond-form"><a href="/?dir={sid}" class="dir-btn" style="color:{dir_col};" title="點擊切換突破/跌破">{st["cond"]}</a><input type="hidden" name="sid" value="{sid}"><input type="number" step="0.1" name="price" value="{st["target"]}"><button type="submit">改</button></form></td><td>{badge}</td><td><a href="/?toggle={sid}" class="ctrl-btn">{btxt}</a> <a href="/del?sid={sid}" onclick="return confirm(\'確定要刪除 {sid} 嗎？\')" style="background:#701a75;color:#f5d0fe;text-decoration:none;margin-left:8px;font-size:12px;font-weight:bold;border:1px solid #86198f;padding:6px 12px;border-radius:6px;display:inline-flex;align-items:center;gap:4px;box-shadow:0 2px 5px rgba(0,0,0,0.35);letter-spacing:0.5px;">🗑️ 刪除</a></td></tr>')
+                rows.append(f'<tr style="{bg}"><td style="color:#f59e0b;font-weight:bold;">{sid}</td><td><a href="{yh_url}" target="_blank" class="stk-link">{st["name"]}</a></td><td style="color:{st["pcol"]};font-weight:bold;">{st["price"]}<div style="font-size:11px;color:#94a3b8;font-weight:normal;margin-top:2px;">{st.get("hl","")}</div></td><td style="color:{dist_col};font-weight:bold;">{st.get("dist","--")}</td><td><form action="/update" method="get" class="cond-form"><a href="/?dir={sid}" class="dir-btn" style="color:{dir_col};" title="點擊切換突破/跌破">{st["cond"]}</a><input type="hidden" name="sid" value="{sid}"><input type="number" step="0.1" name="price" value="{st["target"]}"><button type="submit">改</button></form></td><td>{badge}</td><td><a href="/move?sid={sid}&act=top" style="background:#1e3a8a;color:#93c5fd;text-decoration:none;padding:5px 7px;border-radius:5px;font-size:12px;font-weight:bold;margin-right:3px;">置頂</a><a href="/move?sid={sid}&act=up" style="background:#334155;color:#f8fafc;text-decoration:none;padding:5px 7px;border-radius:5px;font-size:12px;font-weight:bold;margin-right:3px;">⬆️</a><a href="/move?sid={sid}&act=down" style="background:#334155;color:#f8fafc;text-decoration:none;padding:5px 7px;border-radius:5px;font-size:12px;font-weight:bold;margin-right:6px;">⬇️</a><a href="/?toggle={sid}" class="ctrl-btn">{btxt}</a> <a href="/del?sid={sid}" onclick="return confirm(\'確定要刪除 {sid} 嗎？\')" style="background:#701a75;color:#f5d0fe;text-decoration:none;margin-left:8px;font-size:12px;font-weight:bold;border:1px solid #86198f;padding:6px 12px;border-radius:6px;display:inline-flex;align-items:center;gap:4px;box-shadow:0 2px 5px rgba(0,0,0,0.35);letter-spacing:0.5px;">🗑️ 刪除</a></td></tr>')
             thead = "<th>代號</th><th>名稱</th><th>最新價 (漲跌幅)</th><th>距目標價</th><th>提醒條件 (點條件可切換方向)</th><th>狀態</th><th>單獨控制</th>"
         else:
             for sid, info in WATCHLIST.items():
