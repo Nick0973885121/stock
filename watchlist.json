@@ -1,0 +1,156 @@
+{
+  "3008": {
+    "name": "大立光",
+    "target": 4210.0,
+    "type": "below",
+    "cat": "📷 光學鏡頭"
+  },
+  "3406": {
+    "name": "玉晶光",
+    "target": 750.0,
+    "type": "below",
+    "cat": "📷 光學鏡頭"
+  },
+  "2330": {
+    "name": "台積電",
+    "target": 2200.0,
+    "type": "below",
+    "cat": "🔬 半導體 / IC"
+  },
+  "2454": {
+    "name": "聯發科",
+    "target": 3900.0,
+    "type": "below",
+    "cat": "🔬 半導體 / IC"
+  },
+  "3661": {
+    "name": "世芯-KY",
+    "target": 4000.0,
+    "type": "below",
+    "cat": "🔬 半導體 / IC"
+  },
+  "5274": {
+    "name": "信驊",
+    "target": 10900.0,
+    "type": "below",
+    "cat": "櫃半導體",
+    "otc": true
+  },
+  "2344": {
+    "name": "華邦電",
+    "target": 112.0,
+    "type": "below",
+    "cat": "🔬 半導體 / IC"
+  },
+  "3017": {
+    "name": "奇鋐",
+    "target": 2700.0,
+    "type": "below",
+    "cat": "🖥️ AI 散熱 / PCB"
+  },
+  "3653": {
+    "name": "健策",
+    "target": 4600.0,
+    "type": "below",
+    "cat": "電子零組件",
+    "otc": false
+  },
+  "3324": {
+    "name": "雙鴻",
+    "target": 880.0,
+    "type": "below",
+    "cat": "🖥️ AI 散熱 / PCB"
+  },
+  "2383": {
+    "name": "台光電",
+    "target": 4300.0,
+    "type": "below",
+    "cat": "🖥️ AI 散熱 / PCB"
+  },
+  "2368": {
+    "name": "金像電",
+    "target": 800.0,
+    "type": "below",
+    "cat": "🖥️ AI 散熱 / PCB"
+  },
+  "3037": {
+    "name": "欣興",
+    "target": 770.0,
+    "type": "below",
+    "cat": "🖥️ AI 散熱 / PCB"
+  },
+  "2312": {
+    "name": "金寶",
+    "target": 27.0,
+    "type": "below",
+    "cat": "🏭 電子代工 / AI 伺服器"
+  },
+  "2483": {
+    "name": "百容",
+    "target": 25.5,
+    "type": "below",
+    "cat": "💡 光電 / 零組件"
+  },
+  "2491": {
+    "name": "吉祥全",
+    "target": 27.0,
+    "type": "below",
+    "cat": "💡 光電 / 零組件"
+  },
+  "6226": {
+    "name": "光鼎",
+    "target": 24.0,
+    "type": "below",
+    "cat": "💡 光電 / 零組件"
+  },
+  "7765": {
+    "name": "中華資安",
+    "target": 380.0,
+    "type": "below",
+    "cat": "🛡️ 資安 / 資訊服務"
+  },
+  "6811": {
+    "name": "宏碁資訊",
+    "target": 265.0,
+    "type": "below",
+    "cat": "🛡️ 資安 / 資訊服務"
+  },
+  "7767": {
+    "name": "仁大資訊",
+    "target": 70.0,
+    "type": "below",
+    "cat": "🛡️ 資安 / 資訊服務"
+  },
+  "2603": {
+    "name": "長榮",
+    "target": 260.0,
+    "type": "below",
+    "cat": "🚢 航運"
+  },
+  "2890": {
+    "name": "永豐金",
+    "target": 38.0,
+    "type": "below",
+    "cat": "🏦 銀行"
+  },
+  "5876": {
+    "name": "上海商銀",
+    "target": 49.0,
+    "type": "below",
+    "cat": "🏦 銀行"
+  },
+  "2313": {
+    "name": "華通",
+    "target": 218.0,
+    "type": "below",
+    "cat": "電子零組件",
+    "otc": false
+  },
+  "3443": {
+    "name": "創意",
+    "target": 6300.0,
+    "type": "below",
+    "cat": "半導體",
+    "otc": false
+  }
+}
