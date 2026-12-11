@@ -156,8 +156,8 @@ def fetch_loop():
                     else: hl_str = ""
                     t, name, c, cat = info['target'], info['name'], info['type'], info.get('cat', '其他')
                     if p is not None and prev:
-                        cpct = (p - prev) / prev * 100
-                        p_str = f"{p:.1f} ({cpct:+.2f}%) {s_badge}"
+                        df = p - prev; cpct = df / prev * 100; arw = "▲" if df > 0 else ("▼" if df < 0 else ""); p_txt = f"{p:.2f}" if p < 100 else f"{p:.1f}"; df_txt = f"{abs(df):.2f}" if p < 100 else f"{abs(df):.1f}"
+                        p_str = f"{p_txt} {arw}{df_txt} ({cpct:+.2f}%) {s_badge}"
                         pcol = '#ff6b6b' if p > prev else ('#34d399' if p < prev else '#f1f5f9')
                     else: p_str = f"{p:.1f}" if p is not None else "讀取中"; pcol = '#f1f5f9'
                     is_muted = sid in muted_stocks; dist_str = "--"; is_near = False
@@ -262,13 +262,42 @@ class WebHandler(BaseHTTPRequestHandler):
                     save_wl()
                 except Exception: pass
             return self.redir()
+        if parsed.path == '/reorder':
+            sid = qs.get('sid', [''])[0].strip()
+            target_sid = qs.get('to', [''])[0].strip()
+            pos = qs.get('pos', ['before'])[0].strip()
+            keys = list(WATCHLIST.keys())
+            if sid in keys and target_sid in keys and sid != target_sid:
+                WATCHLIST[sid]['cat'] = WATCHLIST[target_sid].get('cat', '自選股')
+                keys.remove(sid)
+                t_idx = keys.index(target_sid)
+                if pos == 'after':
+                    keys.insert(t_idx + 1, sid)
+                else:
+                    keys.insert(t_idx, sid)
+                reordered = {k: WATCHLIST[k] for k in keys}
+                WATCHLIST.clear(); WATCHLIST.update(reordered); save_wl()
+            self.send_response(200); self.end_headers(); return
         if parsed.path == '/move':
             sid = qs.get('sid', [''])[0].strip(); act = qs.get('act', [''])[0].strip(); keys = list(WATCHLIST.keys())
             if sid in keys:
                 idx = keys.index(sid)
-                if act == 'up' and idx > 0: keys[idx], keys[idx - 1] = keys[idx - 1], keys[idx]; WATCHLIST[sid]['cat'] = WATCHLIST[keys[idx]]['cat']
-                elif act == 'down' and idx < len(keys) - 1: keys[idx], keys[idx + 1] = keys[idx + 1], keys[idx]; WATCHLIST[sid]['cat'] = WATCHLIST[keys[idx]]['cat']
-                elif act == 'top' and idx > 0: keys.insert(0, keys.pop(idx)); WATCHLIST[sid]['cat'] = WATCHLIST[keys[1]]['cat']
+                if act == 'up' and idx > 0:
+                    keys[idx], keys[idx - 1] = keys[idx - 1], keys[idx]; WATCHLIST[sid]['cat'] = WATCHLIST[keys[idx]]['cat']
+                elif act == 'down' and idx < len(keys) - 1:
+                    keys[idx], keys[idx + 1] = keys[idx + 1], keys[idx]; WATCHLIST[sid]['cat'] = WATCHLIST[keys[idx]]['cat']
+                elif act == 'top':
+                    if WATCHLIST[sid].get('cat') != '📌 置頂重點觀察':
+                        WATCHLIST[sid]['orig_cat'] = WATCHLIST[sid].get('cat', '自選股')
+                    WATCHLIST[sid]['cat'] = '📌 置頂重點觀察'
+                    keys.insert(0, keys.pop(idx))
+                elif act == 'untop':
+                    orig = WATCHLIST[sid].pop('orig_cat', '自選股')
+                    WATCHLIST[sid]['cat'] = orig
+                    keys.pop(idx)
+                    last_i = max([i for i, k in enumerate(keys) if WATCHLIST[k].get('cat') == orig], default=-1)
+                    if last_i != -1: keys.insert(last_i + 1, sid)
+                    else: keys.append(sid)
                 reordered = {k: WATCHLIST[k] for k in keys}; WATCHLIST.clear(); WATCHLIST.update(reordered); save_wl()
             return self.redir()
         if parsed.path == '/del':
@@ -292,7 +321,7 @@ class WebHandler(BaseHTTPRequestHandler):
                 btxt = "開啟通知" if st['muted'] else "關閉通知"
                 yh_url = f"{yh_base}{sid}{'.TWO' if sid in OTC_LIST else '.TW'}"
                 dir_col = "#38bdf8" if "突破" in st["cond"] else "#f472b6"; dist_col = '#fbbf24' if st.get('near') else '#94a3b8'
-                rows.append(f'{L}tr style="{bg}">{L}td style="color:#f59e0b;font-weight:bold;">{sid}{L}/td>{L}td>{L}a href="{yh_url}" target="_blank" class="stk-link">{st["name"]}{L}/a>{L}/td>{L}td style="color:{st["pcol"]};font-weight:bold;">{st["price"]}{L}div style="font-size:11px;color:#94a3b8;font-weight:normal;margin-top:2px;">{st.get("hl","")}{L}/div>{L}/td>{L}td style="color:{dist_col};font-weight:bold;">{st.get("dist","--")}{L}/td>{L}td>{L}form action="/update" method="get" class="cond-form">{L}a href="/?dir={sid}" class="dir-btn" style="color:{dir_col};">{st["cond"]}{L}/a>{L}input type="hidden" name="sid" value="{sid}">{L}input type="number" step="0.1" name="price" value="{st["target"]}">{L}button type="submit">改{L}/button>{L}/form>{L}/td>{L}td>{badge}{L}/td>{L}td>{L}a href="/move?sid={sid}&act=top" style="background:#1e3a8a;color:#93c5fd;text-decoration:none;padding:5px 7px;border-radius:5px;font-size:12px;font-weight:bold;margin-right:3px;">置頂{L}/a>{L}a href="/move?sid={sid}&act=up" style="background:#334155;color:#f8fafc;text-decoration:none;padding:5px 7px;border-radius:5px;font-size:12px;font-weight:bold;margin-right:3px;">⬆️{L}/a>{L}a href="/move?sid={sid}&act=down" style="background:#334155;color:#f8fafc;text-decoration:none;padding:5px 7px;border-radius:5px;font-size:12px;font-weight:bold;margin-right:6px;">⬇️{L}/a>{L}a href="/?toggle={sid}" class="ctrl-btn">{btxt}{L}/a> {L}a href="/del?sid={sid}" onclick="return confirm(\'確定要刪除 {sid} 嗎？\')" style="background:#701a75;color:#f5d0fe;text-decoration:none;margin-left:8px;font-size:12px;font-weight:bold;border:1px solid #86198f;padding:6px 12px;border-radius:6px;">🗑️ 刪除{L}/a>{L}/td>{L}/tr>')
+                rows.append(f'{L}tr draggable="true" data-sid="{sid}" style="{bg}cursor:grab;">{L}td style="color:#f59e0b;font-weight:bold;" title="按住左鍵可上下拖曳移動">{L}span style="color:#64748b;margin-right:5px;font-size:13px;">⋮⋮{L}/span>{sid}{L}/td>{L}td>{L}a href="{yh_url}" target="_blank" class="stk-link">{st["name"]}{L}/a>{L}/td>{L}td style="color:{st["pcol"]};font-weight:bold;">{st["price"]}{L}div style="font-size:11px;color:#94a3b8;font-weight:normal;margin-top:2px;">{st.get("hl","")}{L}/div>{L}/td>{L}td style="color:{dist_col};font-weight:bold;">{st.get("dist","--")}{L}/td>{L}td>{L}form action="/update" method="get" class="cond-form">{L}a href="/?dir={sid}" class="dir-btn" style="color:{dir_col};">{st["cond"]}{L}/a>{L}input type="hidden" name="sid" value="{sid}">{L}input type="number" step="0.1" name="price" value="{st["target"]}">{L}button type="submit">改{L}/button>{L}/form>{L}/td>{L}td>{badge}{L}/td>{L}td>{L}a href="/move?sid={sid}&act={"untop" if st["cat"]=="📌 置頂重點觀察" else "top"}" style="background:{"#92400e" if st["cat"]=="📌 置頂重點觀察" else "#1e3a8a"};color:{"#fef3c7" if st["cat"]=="📌 置頂重點觀察" else "#93c5fd"};text-decoration:none;padding:5px 7px;border-radius:5px;font-size:12px;font-weight:bold;margin-right:3px;">{"取消置頂" if st["cat"]=="📌 置頂重點觀察" else "置頂"}{L}/a>{L}a href="/?toggle={sid}" class="ctrl-btn">{btxt}{L}/a> {L}a href="/del?sid={sid}" onclick="return confirm(\'確定要刪除 {sid} 嗎？\')" style="background:#701a75;color:#f5d0fe;text-decoration:none;margin-left:8px;font-size:12px;font-weight:bold;border:1px solid #86198f;padding:6px 12px;border-radius:6px;">🗑️ 刪除{L}/a>{L}/td>{L}/tr>')
             thead = f"{L}th>代號{L}/th>{L}th>名稱{L}/th>{L}th>最新價 (漲跌幅){L}/th>{L}th>距目標價{L}/th>{L}th>提醒條件 (點條件可切換){L}/th>{L}th>狀態{L}/th>{L}th>單獨控制{L}/th>"
         else:
             for sid, info in WATCHLIST.items():
@@ -302,17 +331,33 @@ class WebHandler(BaseHTTPRequestHandler):
                 am_col = "#f59e0b" if hi else "#e2e8f0"; r10_col = "#ff6b6b" if r10.startswith("+") else ("#34d399" if r10.startswith("-") else "#e2e8f0")
                 rows.append(f'{L}tr>{L}td style="color:#f59e0b;font-weight:bold;">{sid}{L}/td>{L}td>{L}a href="{yh_url}" target="_blank" class="stk-link">{info["name"]}{L}/a>{L}/td>{L}td style="color:{am_col};font-weight:bold;">{am}{L}/td>{L}td>{ar}{L}/td>{L}td style="color:{r10_col};font-weight:bold;">{r10}{L}/td>{L}td style="color:{am_col};">{tip}{L}/td>{L}/tr>')
             thead = f"{L}th>代號{L}/th>{L}th>名稱{L}/th>{L}th>平均日波動%{L}/th>{L}th>近10日日均振幅%{L}/th>{L}th>近10日累計%{L}/th>{L}th>建議抓價空間{L}/th>"
-        ref = f'{L}script>window.lockRef=false;document.addEventListener("focusin",function(e){{if(e.target.tagName==="INPUT")window.lockRef=true;}});setInterval(function(){{if(!window.lockRef)location.reload();}},3000);{L}/script>' if tab == "live" else ""
+        ref = f'{L}script>window.lockRef=false;document.addEventListener("focusin",function(e){{if(e.target.tagName==="INPUT")window.lockRef=true;}});setInterval(function(){{if(!window.lockRef)if(!window.isDragging)location.reload();}},3000);{L}/script>' if tab == "live" else ""
         c1, c2 = ("active" if tab == "live" else ""), ("active" if tab == "stats" else "")
         n_st = "background:#b45309 !important;color:#fef3c7 !important;border-color:#f59e0b !important;" if only_near else ""
-        css = '*{box-sizing:border-box;}body{font-family:"Microsoft JhengHei",sans-serif;background:#181a1f;color:#f8fafc;margin:0;padding:18px;zoom:0.54;}.box{max-width:1120px;margin:0 auto;}.top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;background:#22252c;padding:12px 18px;border-radius:10px;border:1px solid #363b47;}.title-area h2{margin:0 0 4px 0;font-size:18px;color:#fff;display:flex;align-items:center;gap:8px;}.sub{color:#cbd5e1;font-size:12px;}.tabs{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}.tabs a{padding:7px 13px;border-radius:6px;text-decoration:none;color:#cbd5e1;background:#1e293b;border:1px solid #334155;font-size:13px;font-weight:bold;}.tabs a.active{background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;border-color:#38bdf8;}.beep-btn{background:#1e293b !important;color:#fbbf24 !important;border-color:#f59e0b66 !important;}table{width:100%;border-collapse:separate;border-spacing:0;background:#22252c;border-radius:10px;overflow:hidden;border:1px solid #363b47;}th{background:#2c303a;color:#cbd5e1;font-size:13px;font-weight:bold;padding:11px 12px;text-align:center;border-bottom:1px solid #323744;white-space:nowrap;}td{padding:8px 12px;text-align:center;border-bottom:1px solid #323744;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums;}tbody tr:not(.cat-row):hover{background:#2a2e38;}.cat-row td{background:#2c303a;text-align:left;color:#38bdf8;font-weight:bold;padding:7px 14px;font-size:13px;border-left:4px solid #0284c7;}.stk-link{color:#fff;text-decoration:none;font-weight:bold;font-size:15px;}.stk-link:hover{color:#38bdf8;text-decoration:underline;}.cond-form{display:inline-flex;align-items:center;gap:6px;margin:0;}.dir-btn{text-decoration:none;font-weight:bold;padding:4px 9px;background:#181a1f;border:1px solid #334155;border-radius:5px;font-size:13px;}.cond-form input{width:76px;padding:4px 6px;background:#0f172a;color:#fff;border:1px solid #475569;border-radius:5px;text-align:center;font-weight:bold;font-size:14px;}.cond-form button{background:#0284c7;color:#fff;border:none;padding:5px 10px;border-radius:5px;font-weight:bold;cursor:pointer;font-size:13px;}.ctrl-btn{background:#334155;color:#e2e8f0;text-decoration:none;padding:5px 10px;border-radius:5px;font-size:12px;font-weight:bold;}.add-form{display:inline-flex;align-items:center;gap:6px;margin:0;}.add-form input{width:95px;padding:6px 9px;background:#0f172a;color:#fff;border:1px solid #a855f7;border-radius:6px;font-size:13px;font-weight:bold;}.add-form button{background:#7e22ce;color:#fff;border:none;padding:6px 12px;border-radius:6px;font-weight:bold;cursor:pointer;font-size:13px;}@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.45;}}.pulse-badge{animation:pulse 1.1s infinite;font-size:11px;padding:2px 6px;border-radius:5px;margin-left:5px;font-weight:bold;vertical-align:middle;}'
-        body_html = f'{L}!DOCTYPE html>{L}html lang="zh-TW">{L}head>{L}meta charset="utf-8">{ref}{L}title>{f"🔔({trig_cnt}) " if trig_cnt>0 else ""}台股即時監控 ({len(WATCHLIST)}檔){L}/title>{L}style>{css}{L}/style>{L}/head>{L}body>{L}div class="box">{L}div class="top">{L}div class="title-area">{L}h2>📈 台股即時監控面板 {L}span style="font-size:14px;background:#0f172a;padding:3px 10px;border-radius:6px;border:1px solid #334155;color:{idx_col};">加權：{idx_str}{L}/span>{L}/h2>{L}div class="sub">最後更新：{last_update_str}{mkt_mood} ｜ 監控共 {len(WATCHLIST)} 檔（黃色「距目標價」代表相差 2% 內即將到價）{L}/div>{L}/div>{L}div class="tabs">{L}form action="/preview" method="get" class="add-form">{L}input name="sid" placeholder="輸入代號" required>{L}button type="submit">➕ 查詢新增{L}/button>{L}/form>{L}a href="/?tab=live" class="{c1}">⚡ 即時報價{L}/a>{L}a href="/?tab=stats" class="{c2}">📊 近10日波動{L}/a>{L}a href="/?near={"0" if only_near else "1"}" style="{n_st}">🎯 只看接近 (2%內){L}/a>{L}a href="/?muteall=1">{"🔊 全部開啟" if len(muted_stocks)==len(WATCHLIST) else "🔕 全部靜音"}{L}/a>{L}a href="/?beep=1" class="beep-btn">🔔 測試音效{L}/a>{L}/div>{L}/div>{L}table>{L}thead>{L}tr>{thead}{L}/tr>{L}/thead>{L}tbody>{"".join(rows) if rows else f"{L}tr>{L}td colspan='7' style='padding:24px;color:#94a3b8;'>目前沒有符合篩選條件的股票{L}/td>{L}/tr>"}{L}/tbody>{L}/table>{L}/div>{L}/body>{L}/html>'
+        css = '*{box-sizing:border-box;}.drag-over-top td{border-top:2px solid #38bdf8 !important;}.drag-over-bot td{border-bottom:2px solid #38bdf8 !important;}tbody tr[draggable="true"]:active{cursor:grabbing;opacity:0.65;}body{font-family:"Microsoft JhengHei",sans-serif;background:#181a1f;color:#f8fafc;margin:0;padding:18px;zoom:0.54;}.box{max-width:1120px;margin:0 auto;}.top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;background:#22252c;padding:12px 18px;border-radius:10px;border:1px solid #363b47;}.title-area h2{margin:0 0 4px 0;font-size:18px;color:#fff;display:flex;align-items:center;gap:8px;}.sub{color:#cbd5e1;font-size:12px;}.tabs{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}.tabs a{padding:7px 13px;border-radius:6px;text-decoration:none;color:#cbd5e1;background:#1e293b;border:1px solid #334155;font-size:13px;font-weight:bold;}.tabs a.active{background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;border-color:#38bdf8;}.beep-btn{background:#1e293b !important;color:#fbbf24 !important;border-color:#f59e0b66 !important;}table{width:100%;border-collapse:separate;border-spacing:0;background:#22252c;border-radius:10px;overflow:hidden;border:1px solid #363b47;}th{background:#2c303a;color:#cbd5e1;font-size:13px;font-weight:bold;padding:11px 12px;text-align:center;border-bottom:1px solid #323744;white-space:nowrap;}td{padding:8px 12px;text-align:center;border-bottom:1px solid #323744;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums;}tbody tr:not(.cat-row):hover{background:#2a2e38;}.cat-row td{background:#2c303a;text-align:left;color:#38bdf8;font-weight:bold;padding:7px 14px;font-size:13px;border-left:4px solid #0284c7;}.stk-link{color:#fff;text-decoration:none;font-weight:bold;font-size:15px;}.stk-link:hover{color:#38bdf8;text-decoration:underline;}.cond-form{display:inline-flex;align-items:center;gap:6px;margin:0;}.dir-btn{text-decoration:none;font-weight:bold;padding:4px 9px;background:#181a1f;border:1px solid #334155;border-radius:5px;font-size:13px;}.cond-form input{width:76px;padding:4px 6px;background:#0f172a;color:#fff;border:1px solid #475569;border-radius:5px;text-align:center;font-weight:bold;font-size:14px;}.cond-form button{background:#0284c7;color:#fff;border:none;padding:5px 10px;border-radius:5px;font-weight:bold;cursor:pointer;font-size:13px;}.ctrl-btn{background:#334155;color:#e2e8f0;text-decoration:none;padding:5px 10px;border-radius:5px;font-size:12px;font-weight:bold;}.add-form{display:inline-flex;align-items:center;gap:6px;margin:0;}.add-form input{width:95px;padding:6px 9px;background:#0f172a;color:#fff;border:1px solid #a855f7;border-radius:6px;font-size:13px;font-weight:bold;}.add-form button{background:#7e22ce;color:#fff;border:none;padding:6px 12px;border-radius:6px;font-weight:bold;cursor:pointer;font-size:13px;}@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.45;}}.pulse-badge{animation:pulse 1.1s infinite;font-size:11px;padding:2px 6px;border-radius:5px;margin-left:5px;font-weight:bold;vertical-align:middle;}'
+        body_html = f'{L}!DOCTYPE html>{L}html lang="zh-TW">{L}head>{L}meta charset="utf-8">{ref}{L}title>{f"🔔({trig_cnt}) " if trig_cnt>0 else ""}台股即時監控 ({len(WATCHLIST)}檔){L}/title>{L}style>{css}{L}/style>{L}/head>{L}body>{L}div class="box">{L}div class="top">{L}div class="title-area">{L}h2>📈 台股即時監控面板 {L}span style="font-size:14px;background:#0f172a;padding:3px 10px;border-radius:6px;border:1px solid #334155;color:{idx_col};">加權：{idx_str}{L}/span>{L}/h2>{L}div class="sub">最後更新：{last_update_str}{mkt_mood} ｜ 監控共 {len(WATCHLIST)} 檔（黃色「距目標價」代表相差 2% 內即將到價）{L}/div>{L}/div>{L}div class="tabs">{L}form action="/preview" method="get" class="add-form">{L}input name="sid" placeholder="輸入代號" required>{L}button type="submit">➕ 查詢新增{L}/button>{L}/form>{L}a href="/?tab=live" class="{c1}">⚡ 即時報價{L}/a>{L}a href="/?tab=stats" class="{c2}">📊 近10日波動{L}/a>{L}a href="/?near={"0" if only_near else "1"}" style="{n_st}">🎯 只看接近 (2%內){L}/a>{L}a href="/?muteall=1">{"🔊 全部開啟" if len(muted_stocks)==len(WATCHLIST) else "🔕 全部靜音"}{L}/a>{L}a href="/?beep=1" class="beep-btn">🔔 測試音效{L}/a>{L}/div>{L}/div>{L}table>{L}thead>{L}tr>{thead}{L}/tr>{L}/thead>{L}tbody>{"".join(rows) if rows else f"{L}tr>{L}td colspan='7' style='padding:24px;color:#94a3b8;'>目前沒有符合篩選條件的股票{L}/td>{L}/tr>"}{L}/tbody>{L}/table>{L}/div>{L}script>let dragSid=null,dragPos="before";window.isDragging=false;document.addEventListener("dragstart",e=>{{const tr=e.target.closest("tr[data-sid]");if(!tr)return;dragSid=tr.dataset.sid;window.isDragging=true;e.dataTransfer.effectAllowed="move";}});document.addEventListener("dragover",e=>{{const tr=e.target.closest("tr[data-sid]");document.querySelectorAll(".drag-over-top,.drag-over-bot").forEach(el=>el.classList.remove("drag-over-top","drag-over-bot"));if(!tr||tr.dataset.sid===dragSid)return;e.preventDefault();const rect=tr.getBoundingClientRect();dragPos=(e.clientY-rect.top)<(rect.height/2)?"before":"after";tr.classList.add(dragPos==="before"?"drag-over-top":"drag-over-bot");}});document.addEventListener("drop",e=>{{const tr=e.target.closest("tr[data-sid]");document.querySelectorAll(".drag-over-top,.drag-over-bot").forEach(el=>el.classList.remove("drag-over-top","drag-over-bot"));if(!tr||!dragSid||tr.dataset.sid===dragSid)return;e.preventDefault();fetch("/reorder?sid="+encodeURIComponent(dragSid)+"&to="+encodeURIComponent(tr.dataset.sid)+"&pos="+dragPos).then(()=>location.reload());}});document.addEventListener("dragend",()=>{{window.isDragging=false;document.querySelectorAll(".drag-over-top,.drag-over-bot").forEach(el=>el.classList.remove("drag-over-top","drag-over-bot"));}});{L}/script>{L}/body>{L}/html>'
         self.wfile.write(body_html.encode("utf-8"))
+
+def group_wl():
+    cats = list(dict.fromkeys(v.get('cat', '其他').strip() for v in WATCHLIST.values()))
+    grouped = {}
+    for c in cats:
+        for k, v in WATCHLIST.items():
+            if v.get('cat', '其他').strip() == c:
+                v['cat'] = c
+                grouped[k] = v
+    WATCHLIST.clear()
+    WATCHLIST.update(grouped)
+
+group_wl()
+_orig_save_wl = save_wl
+def save_wl():
+    group_wl()
+    _orig_save_wl()
 
 if __name__ == "__main__":
     threading.Thread(target=fetch_loop, daemon=True).start()
     threading.Thread(target=calc_stats, daemon=True).start()
     print(f'Server running on port {PORT}...')
-    if not os.environ.get('RENDER'):
-        threading.Timer(1.0, lambda: webbrowser.open(f'http://127.0.0.1:{PORT}')).start()
+    if not os.environ.get('RENDER'): threading.Timer(1.0, lambda: webbrowser.open(f'http://127.0.0.1:{PORT}')).start()
     HTTPServer(("0.0.0.0", PORT), WebHandler).serve_forever()
