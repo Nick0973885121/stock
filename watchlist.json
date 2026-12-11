@@ -1,4 +1,18 @@
 {
+  "2344": {
+    "name": "華邦電",
+    "target": 112.0,
+    "type": "below",
+    "cat": "📌 置頂重點觀察",
+    "orig_cat": "📷 光學鏡頭"
+  },
+  "2368": {
+    "name": "金像電",
+    "target": 800.0,
+    "type": "below",
+    "cat": "📌 置頂重點觀察",
+    "orig_cat": "📷 光學鏡頭"
+  },
   "3008": {
     "name": "大立光",
     "target": 4210.0,
@@ -36,24 +50,18 @@
     "cat": "櫃半導體",
     "otc": true
   },
-  "2344": {
-    "name": "華邦電",
-    "target": 112.0,
+  "3443": {
+    "name": "創意",
+    "target": 6300.0,
     "type": "below",
-    "cat": "🔬 半導體 / IC"
+    "cat": "櫃半導體",
+    "otc": false
   },
   "3017": {
     "name": "奇鋐",
     "target": 2700.0,
     "type": "below",
     "cat": "🖥️ AI 散熱 / PCB"
-  },
-  "3653": {
-    "name": "健策",
-    "target": 4600.0,
-    "type": "below",
-    "cat": "電子零組件",
-    "otc": false
   },
   "3324": {
     "name": "雙鴻",
@@ -67,17 +75,18 @@
     "type": "below",
     "cat": "🖥️ AI 散熱 / PCB"
   },
-  "2368": {
-    "name": "金像電",
-    "target": 800.0,
-    "type": "below",
-    "cat": "🖥️ AI 散熱 / PCB"
-  },
   "3037": {
     "name": "欣興",
     "target": 770.0,
     "type": "below",
     "cat": "🖥️ AI 散熱 / PCB"
+  },
+  "3653": {
+    "name": "健策",
+    "target": 4600.0,
+    "type": "below",
+    "cat": "🖥️ AI 散熱 / PCB",
+    "otc": false
   },
   "2312": {
     "name": "金寶",
@@ -85,23 +94,47 @@
     "type": "below",
     "cat": "🏭 電子代工 / AI 伺服器"
   },
-  "2483": {
-    "name": "百容",
-    "target": 25.5,
+  "1809": {
+    "name": "中釉",
+    "target": 31.0,
     "type": "below",
-    "cat": "💡 光電 / 零組件"
+    "cat": "💡 光電 / 零組件",
+    "otc": false
   },
-  "2491": {
-    "name": "吉祥全",
-    "target": 27.0,
+  "1711": {
+    "name": "永光",
+    "target": 31.0,
     "type": "below",
-    "cat": "💡 光電 / 零組件"
+    "cat": "💡 光電 / 零組件",
+    "otc": false
   },
-  "6226": {
-    "name": "光鼎",
-    "target": 24.0,
+  "2305": {
+    "name": "全友",
+    "target": 31.0,
     "type": "below",
-    "cat": "💡 光電 / 零組件"
+    "cat": "💡 光電 / 零組件",
+    "otc": false
+  },
+  "1409": {
+    "name": "新纖",
+    "target": 20.0,
+    "type": "below",
+    "cat": "💡 光電 / 零組件",
+    "otc": false
+  },
+  "00909": {
+    "name": "國泰數位支付服務",
+    "target": 28.0,
+    "type": "below",
+    "cat": "💡 光電 / 零組件",
+    "otc": false
+  },
+  "4906": {
+    "name": "正文",
+    "target": 31.0,
+    "type": "below",
+    "cat": "💡 光電 / 零組件",
+    "otc": false
   },
   "7765": {
     "name": "中華資安",
@@ -144,13 +177,6 @@
     "target": 218.0,
     "type": "below",
     "cat": "電子零組件",
-    "otc": false
-  },
-  "3443": {
-    "name": "創意",
-    "target": 6300.0,
-    "type": "below",
-    "cat": "半導體",
     "otc": false
   }
 }
